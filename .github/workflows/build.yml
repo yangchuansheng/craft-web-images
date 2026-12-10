@@ -1,0 +1,43 @@
+name: Build ArtCraft web images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  photocraft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify PhotoCraft web release
+        run: |
+          curl -fL --retry 3 -o photocraft.zip \
+            https://github.com/storytold/photocraft/releases/download/v0.24.5/photocraft-web-0.24.5.zip
+          printf '%s  %s\n' \
+            0d776ca343391a2f2f634332ba0bdb4a82891a7b56e980ef2df6bc9d90025ec8 \
+            photocraft.zip | sha256sum -c -
+          unzip -q photocraft.zip -d photocraft/site
+          mkdir -p photocraft/html
+          cp -R photocraft/site/photocraft-web-0.24.5/. photocraft/html/
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: photocraft
+          file: photocraft/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/yangchuansheng/craft-web-images:photocraft-0.24.5
+          labels: |
+            org.opencontainers.image.title=PhotoCraft Web
+            org.opencontainers.image.version=0.24.5
+            org.opencontainers.image.source=https://github.com/storytold/photocraft
+            org.opencontainers.image.revision=v0.24.5
