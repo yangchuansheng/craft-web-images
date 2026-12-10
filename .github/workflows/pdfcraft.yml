@@ -1,0 +1,43 @@
+name: Build PdfCraft web image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  pdfcraft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify PdfCraft web release
+        run: |
+          curl -fL --retry 3 -o pdfcraft.zip \
+            https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-web-0.23.2.zip
+          printf '%s  %s\n' \
+            b5e754838b000e4ad1633cfe9f73b268a3a1dc905ffcfbfdbadd530c9358dedb \
+            pdfcraft.zip | sha256sum -c -
+          unzip -q pdfcraft.zip -d pdfcraft/site
+          mkdir -p pdfcraft/html
+          cp -R pdfcraft/site/pdfcraft-web-0.23.2/. pdfcraft/html/
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: pdfcraft
+          file: pdfcraft/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/yangchuansheng/craft-web-images:pdfcraft-0.23.2
+          labels: |
+            org.opencontainers.image.title=PdfCraft Web
+            org.opencontainers.image.version=0.23.2
+            org.opencontainers.image.source=https://github.com/storytold/pdfcraft
+            org.opencontainers.image.revision=v0.23.2
