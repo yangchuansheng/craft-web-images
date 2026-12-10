@@ -22,6 +22,7 @@ jobs:
           unzip -q photocraft.zip -d photocraft/site
           mkdir -p photocraft/html
           cp -R photocraft/site/photocraft-web-0.24.5/. photocraft/html/
+          cp -R photocraft/html/snippets photocraft/html/app/snippets
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
